@@ -1,0 +1,218 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Perfil {
+  CLIENTE
+  ATENDENTE
+  COZINHA
+  GERENTE
+  ADMIN
+}
+
+enum TipoUnidade {
+  COMPLETA
+  REDUZIDA
+}
+
+enum StatusUnidade {
+  ATIVA
+  INATIVA
+}
+
+enum CanalPedido {
+  APP
+  TOTEM
+  BALCAO
+  PICKUP
+  WEB
+}
+
+enum StatusPedido {
+  AGUARDANDO_PAGAMENTO
+  PAGO
+  PAGAMENTO_RECUSADO
+  EM_PREPARO
+  PRONTO
+  ENTREGUE
+  CANCELADO
+}
+
+enum FormaPagamento {
+  PIX
+  CARTAO
+  DINHEIRO
+}
+
+enum StatusPagamento {
+  PENDENTE
+  APROVADO
+  RECUSADO
+  ERRO
+}
+
+enum TipoMovimentacao {
+  ACUMULO
+  RESGATE
+}
+
+model Usuario {
+  id                  Int                  @id @default(autoincrement())
+  nome                String
+  email               String               @unique
+  senhaHash           String
+  perfil              Perfil
+  cpf                 String               @unique
+  telefone            String?
+  dataNascimento      DateTime?
+  consentimentoLgpd   Boolean              @default(false)
+  dataConsentimento   DateTime?
+  anonimizado         Boolean              @default(false)
+  criadoEm            DateTime             @default(now())
+
+  pedidos             Pedido[]
+  fidelidade          Fidelidade?
+  movimentacoesPontos MovimentacaoPontos[]
+  logsAuditoria       LogAuditoria[]
+}
+
+model Unidade {
+  id              Int               @id @default(autoincrement())
+  nome            String
+  endereco        String
+  cidade          String
+  estado          String
+  tipo            TipoUnidade
+  status          StatusUnidade     @default(ATIVA)
+  criadoEm        DateTime          @default(now())
+
+  pedidos         Pedido[]
+  produtosUnidade ProdutoUnidade[]
+  estoques        Estoque[]
+}
+
+model Produto {
+  id                Int               @id @default(autoincrement())
+  nome              String
+  descricao         String?
+  precoBase         Decimal           @db.Decimal(10, 2)
+  categoria         String?
+  sazonal           Boolean           @default(false)
+  dataInicioSazonal DateTime?
+  dataFimSazonal    DateTime?
+  ativo             Boolean           @default(true)
+  criadoEm          DateTime          @default(now())
+
+  itensPedido       ItemPedido[]
+  produtosUnidade   ProdutoUnidade[]
+  estoques          Estoque[]
+}
+
+model ProdutoUnidade {
+  id                Int       @id @default(autoincrement())
+  produtoId         Int
+  unidadeId         Int
+  precoLocal        Decimal   @db.Decimal(10, 2)
+  disponivel        Boolean   @default(true)
+  variacaoRegional  String?
+
+  produto           Produto   @relation(fields: [produtoId], references: [id])
+  unidade           Unidade   @relation(fields: [unidadeId], references: [id])
+
+  @@unique([produtoId, unidadeId])
+}
+
+model Estoque {
+  id                Int       @id @default(autoincrement())
+  produtoId         Int
+  unidadeId         Int
+  quantidade        Int       @default(0)
+  quantidadeMinima  Int       @default(5)
+  atualizadoEm      DateTime  @updatedAt
+
+  produto           Produto   @relation(fields: [produtoId], references: [id])
+  unidade           Unidade   @relation(fields: [unidadeId], references: [id])
+
+  @@unique([produtoId, unidadeId])
+}
+
+model Pedido {
+  id                Int              @id @default(autoincrement())
+  clienteId         Int
+  unidadeId         Int
+  canalOrigem       CanalPedido
+  status            StatusPedido     @default(AGUARDANDO_PAGAMENTO)
+  subtotal          Decimal          @db.Decimal(10, 2)
+  desconto          Decimal          @db.Decimal(10, 2) @default(0)
+  total             Decimal          @db.Decimal(10, 2)
+  pontosUtilizados  Int              @default(0)
+  criadoEm          DateTime         @default(now())
+
+  cliente           Usuario          @relation(fields: [clienteId], references: [id])
+  unidade           Unidade          @relation(fields: [unidadeId], references: [id])
+  itens             ItemPedido[]
+  pagamento         Pagamento?
+  movimentacoes     MovimentacaoPontos[]
+}
+
+model ItemPedido {
+  id                Int       @id @default(autoincrement())
+  pedidoId          Int
+  produtoId         Int
+  quantidade        Int
+  precoUnitario     Decimal   @db.Decimal(10, 2)
+
+  pedido            Pedido    @relation(fields: [pedidoId], references: [id])
+  produto           Produto   @relation(fields: [produtoId], references: [id])
+}
+
+model Pagamento {
+  id                Int              @id @default(autoincrement())
+  pedidoId          Int              @unique
+  forma             FormaPagamento
+  status            StatusPagamento  @default(PENDENTE)
+  gatewayId         String?
+  valor             Decimal          @db.Decimal(10, 2)
+  criadoEm          DateTime         @default(now())
+
+  pedido            Pedido           @relation(fields: [pedidoId], references: [id])
+}
+
+model Fidelidade {
+  id                Int       @id @default(autoincrement())
+  clienteId         Int       @unique
+  pontos            Int       @default(0)
+  atualizadoEm      DateTime  @updatedAt
+
+  cliente           Usuario   @relation(fields: [clienteId], references: [id])
+}
+
+model MovimentacaoPontos {
+  id                Int               @id @default(autoincrement())
+  clienteId         Int
+  pedidoId          Int?
+  tipo              TipoMovimentacao
+  pontos            Int
+  criadoEm          DateTime          @default(now())
+
+  cliente           Usuario           @relation(fields: [clienteId], references: [id])
+  pedido            Pedido?           @relation(fields: [pedidoId], references: [id])
+}
+
+model LogAuditoria {
+  id                Int       @id @default(autoincrement())
+  usuarioId         Int
+  acao              String
+  entidade          String
+  entidadeId        Int
+  detalhes          Json?
+  ip                String?
+  criadoEm          DateTime  @default(now())
+
+  usuario           Usuario   @relation(fields: [usuarioId], references: [id])
+}
