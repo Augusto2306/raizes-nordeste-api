@@ -1,4 +1,6 @@
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerDocument } from './swagger';
 import authRoutes from './api/routes/auth.routes';
 import unidadeRoutes from './api/routes/unidade.routes';
 import produtoRoutes from './api/routes/produto.routes';
@@ -12,6 +14,9 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+
+// Documentação Swagger
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Rota pública de teste
 app.get('/', (req, res) => {
@@ -34,4 +39,5 @@ app.get('/perfil', authMiddleware, (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);
+  console.log(`Swagger disponível em http://localhost:${PORT}/api-docs`);
 });
