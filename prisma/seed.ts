@@ -7,7 +7,7 @@ async function main() {
 // Criar hash da senha do usuário de teste
   const senhaHash = await bcrypt.hash('Senha@123', 12);
 
-  // Criar ou atualizar usuário de teste
+  // Criar/atualizar usuário de teste
   await prisma.usuario.upsert({
     where: { email: 'maria@email.com' },
     update: {},
@@ -22,6 +22,120 @@ async function main() {
       dataConsentimento: new Date()
     }
   });
+
+    // Criar usuário gerente para testes
+  const senhaGerente = await bcrypt.hash('Senha@123', 12);
+  await prisma.usuario.upsert({
+    where: { email: 'gerente@email.com' },
+    update: {},
+    create: {
+      nome: 'Carlos Gerente',
+      email: 'gerente@email.com',
+      senhaHash: senhaGerente,
+      perfil: 'GERENTE',
+      cpf: '987.654.321-00',
+      telefone: '(81) 98888-8888',
+      consentimentoLgpd: true,
+      dataConsentimento: new Date()
+    }
+  });
+
+    // Criar fidelidade para o usuário de teste
+  await prisma.fidelidade.upsert({
+    where: { clienteId: 1 },
+    update: {},
+    create: {
+      clienteId: 1,
+      pontos: 500     
+    }
+  });
+
+    // Criar unidades de exemplo
+  await prisma.unidade.createMany({
+    data: [
+      {
+        nome: 'Raízes Recife Centro',
+        endereco: 'Rua da Aurora, 150, Centro',
+        cidade: 'Recife',
+        estado: 'PE',
+        tipo: 'COMPLETA',
+        status: 'ATIVA'
+      },
+      {
+        nome: 'Raízes Salvador Shopping',
+        endereco: 'Av. Tancredo Neves, 3133, Caminho das Árvores',
+        cidade: 'Salvador',
+        estado: 'BA',
+        tipo: 'REDUZIDA',
+        status: 'ATIVA'
+      },
+      {
+        nome: 'Raízes Fortaleza Beira-Mar',
+        endereco: 'Av. Beira Mar, 2500, Meireles',
+        cidade: 'Fortaleza',
+        estado: 'CE',
+        tipo: 'COMPLETA',
+        status: 'ATIVA'
+      }
+    ],
+    skipDuplicates: true   
+  });
+
+    // Criar produtos de exemplo
+  const produto1 = await prisma.produto.create({
+    data: {
+      nome: 'Tapioca de Carne de Sol',
+      descricao: 'Tapioca recheada com carne de sol desfiada, queijo coalho e cebola',
+      precoBase: 25.90,
+      categoria: 'Tapioca',
+      ativo: true
+    }
+  });
+
+  const produto2 = await prisma.produto.create({
+    data: {
+      nome: 'Cuscuz Nordestino',
+      descricao: 'Cuscuz de milho com carne seca, queijo e manteiga de garrafa',
+      precoBase: 22.50,
+      categoria: 'Cuscuz',
+      ativo: true
+    }
+  });
+
+  const produto3 = await prisma.produto.create({
+    data: {
+      nome: 'Suco de Cajá',
+      descricao: 'Suco natural de cajá, 500ml',
+      precoBase: 12.00,
+      categoria: 'Bebida',
+      ativo: true
+    }
+  });
+
+  // Buscar unidades criadas para vincular produtos
+  const unidades = await prisma.unidade.findMany();
+
+  // Vincular produtos às unidades
+  for (const unidade of unidades) {
+    await prisma.produtoUnidade.createMany({
+      data: [
+        { produtoId: produto1.id, unidadeId: unidade.id, precoLocal: 25.90, disponivel: true },
+        { produtoId: produto2.id, unidadeId: unidade.id, precoLocal: 22.50, disponivel: true },
+        { produtoId: produto3.id, unidadeId: unidade.id, precoLocal: 12.00, disponivel: true }
+      ],
+      skipDuplicates: true
+    });
+
+    // Criar estoque inicial para cada produto na unidade
+    await prisma.estoque.createMany({
+      data: [
+        { produtoId: produto1.id, unidadeId: unidade.id, quantidade: 20, quantidadeMinima: 5 },
+        { produtoId: produto2.id, unidadeId: unidade.id, quantidade: 15, quantidadeMinima: 5 },
+        { produtoId: produto3.id, unidadeId: unidade.id, quantidade: 30, quantidadeMinima: 10 }
+      ],
+      skipDuplicates: true
+    });
+  }
 
   console.log('Usuário de teste criado!');
   console.log('Email: maria@email.com');

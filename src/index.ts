@@ -1,5 +1,11 @@
 import express from 'express';
 import authRoutes from './api/routes/auth.routes';
+import unidadeRoutes from './api/routes/unidade.routes';
+import produtoRoutes from './api/routes/produto.routes';
+import pedidoRoutes from './api/routes/pedido.routes';
+import pagamentoRoutes from './api/routes/pagamento.routes';
+import fidelidadeRoutes from './api/routes/fidelidade.routes';
+import estoqueRoutes from './api/routes/estoque.routes';
 import { authMiddleware } from './api/middlewares/auth.middleware';
 
 const app = express();
@@ -14,6 +20,12 @@ app.get('/', (req, res) => {
 
 // Rotas de autenticação
 app.use('/auth', authRoutes);
+app.use('/unidades', unidadeRoutes);
+app.use('/produtos', produtoRoutes);
+app.use('/pedidos', pedidoRoutes);
+app.use('/pagamentos', pagamentoRoutes);
+app.use('/fidelidade', fidelidadeRoutes);
+app.use('/estoque', estoqueRoutes);
 
 // Rotas de autenticação
 app.get('/perfil', authMiddleware, (req, res) => {
