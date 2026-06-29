@@ -40,46 +40,51 @@ async function main() {
     }
   });
 
-    // Criar fidelidade para o usuário de teste
-  await prisma.fidelidade.upsert({
-    where: { clienteId: 1 },
-    update: {},
-    create: {
-      clienteId: 1,
-      pontos: 500     
-    }
-  });
-
     // Criar unidades de exemplo
-  await prisma.unidade.createMany({
-    data: [
-      {
-        nome: 'Raízes Recife Centro',
-        endereco: 'Rua da Aurora, 150, Centro',
-        cidade: 'Recife',
-        estado: 'PE',
-        tipo: 'COMPLETA',
-        status: 'ATIVA'
-      },
-      {
-        nome: 'Raízes Salvador Shopping',
-        endereco: 'Av. Tancredo Neves, 3133, Caminho das Árvores',
-        cidade: 'Salvador',
-        estado: 'BA',
-        tipo: 'REDUZIDA',
-        status: 'ATIVA'
-      },
-      {
-        nome: 'Raízes Fortaleza Beira-Mar',
-        endereco: 'Av. Beira Mar, 2500, Meireles',
-        cidade: 'Fortaleza',
-        estado: 'CE',
-        tipo: 'COMPLETA',
-        status: 'ATIVA'
-      }
-    ],
-    skipDuplicates: true   
-  });
+  const unidadesData = [
+    {
+      nome: 'Raízes Recife Centro',
+      endereco: 'Rua da Aurora, 150, Centro',
+      cidade: 'Recife',
+      estado: 'PE',
+      tipo: 'COMPLETA' as const,
+      status: 'ATIVA' as const
+    },
+    {
+      nome: 'Raízes Salvador Shopping',
+      endereco: 'Av. Tancredo Neves, 3133, Caminho das Árvores',
+      cidade: 'Salvador',
+      estado: 'BA',
+      tipo: 'REDUZIDA' as const,
+      status: 'ATIVA' as const
+    },
+    {
+      nome: 'Raízes Fortaleza Beira-Mar',
+      endereco: 'Av. Beira Mar, 2500, Meireles',
+      cidade: 'Fortaleza',
+      estado: 'CE',
+      tipo: 'COMPLETA' as const,
+      status: 'ATIVA' as const
+    }
+  ];
+
+  // Limpar dados existentes
+  await prisma.movimentacaoPontos.deleteMany();
+  await prisma.logAuditoria.deleteMany();
+  await prisma.itemPedido.deleteMany();
+  await prisma.pagamento.deleteMany();
+  await prisma.pedido.deleteMany();
+  await prisma.fidelidade.deleteMany();
+  await prisma.produtoUnidade.deleteMany();
+  await prisma.estoque.deleteMany();
+  await prisma.unidade.deleteMany();
+  await prisma.produto.deleteMany();
+
+  for (const uni of unidadesData) {
+    await prisma.unidade.create({ data: uni });
+  }
+
+  console.log('Unidades criadas: 3');
 
     // Criar produtos de exemplo
   const produto1 = await prisma.produto.create({
@@ -136,7 +141,16 @@ async function main() {
       skipDuplicates: true
     });
   }
-
+    // Criar fidelidade para o usuário de teste
+  await prisma.fidelidade.upsert({
+    where: { clienteId: 1 },
+    update: { pontos: 500 },
+    create: {
+      clienteId: 1,
+      pontos: 500
+    }
+  });
+  console.log('Fidelidade criada: 500 pontos');
   console.log('Usuário de teste criado!');
   console.log('Email: maria@email.com');
   console.log('Senha: Senha@123');
